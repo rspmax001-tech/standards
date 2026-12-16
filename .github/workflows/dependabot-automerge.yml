@@ -1,0 +1,49 @@
+name: dependabot-automerge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]' || github.actor == 'renovate[bot]'
+    steps:
+      - name: Fetch metadata
+        id: meta
+        uses: actions/github-script@<sha>
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const labels = pr.labels.map(l => l.name);
+            const updateType = pr.labels.find(l => l.name.startsWith('dependencies:'))?.name || '';
+            const isPatchOrMinor = labels.includes('automerge-patch') || labels.includes('automerge-minor');
+            core.setOutput('isPatchOrMinor', String(isPatchOrMinor));
+            core.setOutput('labels', labels.join(','));
+      - name: Enable auto-merge
+        if: steps.meta.outputs.isPatchOrMinor == 'true'
+        uses: actions/github-script@<sha>
+        with:
+          script: |
+            await github.rest.pulls.enableAutoMerge({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              merge_method: 'squash'
+            });
+      - name: Approve as CODEOWNERS-bot
+        if: steps.meta.outputs.isPatchOrMinor == 'true'
+        uses: actions/github-script@<sha>
+        with:
+          script: |
+            await github.rest.pulls.createReview({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              event: 'APPROVE'
+            });

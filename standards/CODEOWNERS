@@ -1,0 +1,25 @@
+# CODEOWNERS starter file
+# Copy this into /.github/CODEOWNERS and replace <org> / <team> with your values.
+# Path-to-team mapping only — NEVER use individual handles.
+
+# Default ownership for the whole repo
+*                                                  @<org>/<team>-team
+
+# Platform team owns infrastructure-as-code paths
+/infra/                                            @<org>/platform-team
+/terraform/                                        @<org>/platform-team
+/deploy/                                           @<org>/platform-team
+/cluster/                                          @<org>/platform-team
+/k8s/                                              @<org>/platform-team
+
+# Security team owns disclosure policy and security workflows
+/SECURITY.md                                       @<org>/security-team
+/.github/workflows/security-*                      @<org>/security-team
+
+# GitHub admins own the ownership file itself
+/.github/CODEOWNERS                                @<org>/github-admins
+/.github/workflows/*                               @<org>/github-admins
+
+# Optional finer-grained paths (uncomment + adapt)
+/docs/runbooks/                                    @<org>/<team>-team
+/src/payments/                                     @<org>/payments-team

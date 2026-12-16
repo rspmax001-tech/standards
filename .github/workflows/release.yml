@@ -1,0 +1,61 @@
+name: release
+
+on:
+  workflow_call:
+    inputs:
+      semver:
+        description: 'SemVer required (libs); CalVer for services'
+        required: false
+        type: boolean
+        default: true
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write  # for OIDC to cloud
+
+jobs:
+  build-artifact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<sha>
+      - name: Build
+        run: |
+          case "${{ github.event.repository.name }}" in
+            *-svc|*app) make build ;;
+            *-lib)      make build ;;
+            *)          echo "Unknown type" && exit 2 ;;
+          esac
+      - name: Generate SBOM (CycloneDX)
+        uses: cyclonedx/cyclonedx-action@<sha>
+        with:
+          format: json
+          output-file: sbom.json
+      - name: Upload artifact
+        uses: actions/upload-artifact@<sha>
+        with:
+          name: release-asset
+          path: |
+            bin/
+            sbom.json
+
+  release:
+    needs: build-artifact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<sha>
+      - name: Download artifact
+        uses: actions/download-artifact@<sha>
+        with:
+          name: release-asset
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@<sha>
+        with:
+          generate_release_notes: true
+          files: |
+            sbom.json
+            bin/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
